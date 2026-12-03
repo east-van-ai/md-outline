@@ -1,0 +1,3 @@
+L1-L9 # Real
+L7-L8 ## Tab after hashes
+L9-L9 ## Also real

@@ -1,0 +1,17 @@
+# weed-out <https://github.com/east-van-ai/weed-out>
+
+.git/
+.gitattributes
+.gitignore
+.weed-out-ignore
+docs/DESIGN.md
+fixtures/*.md
+fixtures/*.txt
+skills/md-outline-py/SKILL.md
+skills/md-outline-py/outline.py
+tests/*.py
+CHANGELOG.md
+LICENSE
+README.md
+requirements-dev.txt
+ruff.toml
