@@ -13,17 +13,21 @@ output:
     One line per heading, in file order: L<start>-L<end>, a space, then the
     heading's hashes and text. A section ends on the line before the next
     heading at the same level or shallower, or on the file's last line.
-    A file with no headings prints nothing.
+    YAML front matter comes first, as L1-L<end> front matter. A file with
+    no headings and no front matter prints nothing.
 
 exit codes:
-    0:     success, and this help
+    0:     success, this help, and --version
     1:     FILE is missing, a directory, or unreadable
     2:     a bad argument
 """
 
 import argparse
+import os
 import re
 import sys
+
+__version__ = "0.2.0"
 
 HEADING = re.compile(r" {0,3}(#{1,6})(?:[ \t]+(.*))?$")
 FENCE_OPEN = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
@@ -130,17 +134,19 @@ def format_outline(headings, ends):
 
 
 def fail(message):
-    """Print an outline.py error on stderr and exit 1."""
-    sys.stderr.write(f"outline.py: {message}\n")
+    """Print an error on stderr, named for the program as it was run, and exit 1."""
+    sys.stderr.write(f"{os.path.basename(sys.argv[0])}: {message}\n")
     sys.exit(1)
 
 
 def main():
     """Parse the command line, read FILE, and print its outline."""
     parser = argparse.ArgumentParser(
-        prog="outline.py",
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
     )
     parser.add_argument(
         "file", nargs="?", metavar="FILE", help="the Markdown file to outline"
@@ -157,10 +163,11 @@ def main():
         fail(f"not a file: {args.file}")
     except OSError as error:
         fail(f"cannot read: {args.file}: {error.strerror}")
+    front = skip_front_matter(lines)
     headings = extract_headings(lines)
-    sys.stdout.buffer.write(
-        format_outline(headings, section_ends(headings, len(lines))).encode("utf-8")
-    )
+    outline = f"L1-L{front} front matter\n" if front else ""
+    outline += format_outline(headings, section_ends(headings, len(lines)))
+    sys.stdout.buffer.write(outline.encode("utf-8"))
 
 
 if __name__ == "__main__":

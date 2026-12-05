@@ -1,5 +1,6 @@
-"""Drive the real outline.py against every golden fixture, plus its CLI edges."""
+"""Drive the real md_outline.py against every golden fixture, plus its CLI edges."""
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -7,13 +8,13 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = "skills/md-outline-py/outline.py"
+SCRIPT = "skills/md-outline/md_outline.py"
 FIXTURES = ROOT / "fixtures"
 CASES = sorted(p.stem for p in FIXTURES.glob("*.md"))
 
 
 def run(*args):
-    """Run outline.py from the repo root and return the completed process."""
+    """Run md_outline.py from the repo root and return the completed process."""
     return subprocess.run(
         [sys.executable, SCRIPT, *args], cwd=ROOT, capture_output=True, check=False
     )
@@ -39,7 +40,7 @@ def test_missing_file():
     """Exit 1 and name the path when FILE does not exist."""
     result = run("fixtures/nope.md")
     assert result.returncode == 1
-    assert result.stderr == b"outline.py: no such file: fixtures/nope.md\n"
+    assert result.stderr == b"md_outline.py: no such file: fixtures/nope.md\n"
     assert result.stdout == b""
 
 
@@ -47,7 +48,7 @@ def test_directory():
     """Exit 1 and name the path when FILE is a directory."""
     result = run("fixtures")
     assert result.returncode == 1
-    assert result.stderr == b"outline.py: not a file: fixtures\n"
+    assert result.stderr == b"md_outline.py: not a file: fixtures\n"
     assert result.stdout == b""
 
 
@@ -55,7 +56,7 @@ def test_no_arguments_prints_help():
     """Print the help and exit 0 when run bare."""
     result = run()
     assert result.returncode == 0
-    assert result.stdout.startswith(b"usage: outline.py")
+    assert result.stdout.startswith(b"usage: md_outline.py")
     assert result.stderr == b""
 
 
@@ -71,3 +72,24 @@ def test_unknown_flag():
     result = run("--nope", "fixtures/basic.md")
     assert result.returncode == 2
     assert b"unrecognized arguments: --nope" in result.stderr
+
+
+def test_version():
+    """Print the program name and a 0.x.y version, then exit 0."""
+    result = run("--version")
+    assert result.returncode == 0
+    assert re.fullmatch(rb"md_outline\.py 0\.\d+\.\d+\n", result.stdout)
+    assert result.stderr == b""
+
+
+def test_installed_name():
+    """Name the program as it was run, as the md-outline entry point runs it."""
+    code = (
+        "import sys; sys.path.insert(0, 'skills/md-outline'); import md_outline; "
+        "sys.argv = ['md-outline', 'fixtures/nope.md']; md_outline.main()"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=ROOT, capture_output=True, check=False
+    )
+    assert result.returncode == 1
+    assert result.stderr == b"md-outline: no such file: fixtures/nope.md\n"

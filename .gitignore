@@ -1,9 +1,11 @@
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
 
 # Virtual environment
-venv/
+.venv/
 
 # Test
 .pytest_cache/

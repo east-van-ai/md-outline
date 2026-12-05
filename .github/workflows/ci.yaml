@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        # 3.9 is macOS's system Python; Ubuntu 26.04 has no 3.9 build
+        include:
+          - os: ubuntu-24.04
+            python-version: "3.9"
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package and dev dependencies
+        # the pip upgrade is load-bearing: --group needs pip 25.1 or newer
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . --group dev
+
+      - name: Run tests
+        run: pytest
+
+      - name: Lint
+        # no src/: the source is the skill folder, which runs with no install
+        run: |
+          ruff check skills tests
+          ruff format --check skills tests
+
+  # every run builds, so a branch push proves the package before any tag
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # a full version: setup-uv publishes no major tag after v7
+      - uses: astral-sh/setup-uv@v10.3.2
+
+      # PyPI never takes a version twice; uv version cannot read a dynamic version
+      - name: Check the tag against the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          test "${GITHUB_REF_NAME#v}" = \
+            "$(python3 skills/md-outline/md_outline.py --version | cut -d' ' -f2)"
+
+      - name: Build
+        run: uv build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  # the same file lives in the private repo, so only the public one publishes
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'east-van-ai/md-outline'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
