@@ -27,7 +27,7 @@ import os
 import re
 import sys
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 HEADING = re.compile(r" {0,3}(#{1,6})(?:[ \t]+(.*))?$")
 FENCE_OPEN = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
@@ -133,6 +133,30 @@ def format_outline(headings, ends):
     )
 
 
+def md_outline(path: str):
+    """
+    Show a Markdown file's headings with line ranges, before reading a long .md file.
+
+    Returns the outline as text: the front matter line first, if any, then one
+    line per heading. Raises OSError when PATH is missing, a directory, or
+    unreadable, with the message the command line prints. This is the tool:
+    its name, this first line, and its signature are all a host needs to
+    offer it to a model.
+    """
+    try:
+        lines = read_lines(path)
+    except FileNotFoundError:
+        raise OSError(f"no such file: {path}") from None
+    except IsADirectoryError:
+        raise OSError(f"not a file: {path}") from None
+    except OSError as error:
+        raise OSError(f"cannot read: {path}: {error.strerror}") from None
+    front = skip_front_matter(lines)
+    headings = extract_headings(lines)
+    text = f"L1-L{front} front matter\n" if front else ""
+    return text + format_outline(headings, section_ends(headings, len(lines)))
+
+
 def fail(message):
     """Print an error on stderr, named for the program as it was run, and exit 1."""
     sys.stderr.write(f"{os.path.basename(sys.argv[0])}: {message}\n")
@@ -156,18 +180,10 @@ def main():
         parser.print_help()
         return
     try:
-        lines = read_lines(args.file)
-    except FileNotFoundError:
-        fail(f"no such file: {args.file}")
-    except IsADirectoryError:
-        fail(f"not a file: {args.file}")
+        text = md_outline(args.file)
     except OSError as error:
-        fail(f"cannot read: {args.file}: {error.strerror}")
-    front = skip_front_matter(lines)
-    headings = extract_headings(lines)
-    outline = f"L1-L{front} front matter\n" if front else ""
-    outline += format_outline(headings, section_ends(headings, len(lines)))
-    sys.stdout.buffer.write(outline.encode("utf-8"))
+        fail(str(error))
+    sys.stdout.buffer.write(text.encode("utf-8"))
 
 
 if __name__ == "__main__":

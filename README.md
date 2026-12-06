@@ -9,7 +9,7 @@ matters.
 ## Why
 
 An AI assistant reads a long Markdown file the expensive way. It loads the
-whole thing to find the one section it needs. A design doc or a CLAUDE.md
+whole thing to find the one section it needs. A design doc or an AGENTS.md
 runs to hundreds of lines, and the assistant pays for every one of them.
 
 `md-outline` hands over the map first. Here it is on this repo's own design

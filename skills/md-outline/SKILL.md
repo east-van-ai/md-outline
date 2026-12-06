@@ -12,7 +12,7 @@ the task needs, instead of loading the whole file.
 ## When to run it
 
 Before reading a Markdown file long enough that loading it whole is a waste:
-a design doc, a long README, a CLAUDE.md, a changelog. Skip it for a short
+a design doc, a long README, an AGENTS.md, a changelog. Skip it for a short
 file, or one already read this session.
 
 Never use `grep -n "^#"` instead. It lists shell comments inside code fences
