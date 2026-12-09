@@ -68,9 +68,10 @@ Three rules keep them there.
   editor's.
 - **A final newline adds no line.** `a\nb\n` has two lines, as `wc -l` and
   every editor count it.
-- **Bytes are read as UTF-8 with replacement.** A BOM is dropped, so it never
-  hides a heading on line 1. A stray byte becomes U+FFFD instead of a crash,
-  and the line count stays the same.
+- **Only UTF-8 is read.** A BOM is dropped, so it never hides a heading on
+  line 1. The first byte that is not UTF-8 stops the run, and the error names
+  its line. Replacing it with U+FFFD would pass a wrong encoding off as
+  heading text, and a model would trust it.
 
 ## What counts as a heading
 
@@ -103,8 +104,9 @@ beyond one file is something to break. A version in another language is a projec
 its own, not a second implementation in this repo.
 
 `fixtures/` is the spec. Each `<case>.md` sits beside `<case>.txt`, the
-exact bytes it must print. A behaviour change starts as a changed or new
-case, so the fixtures, not review, decide what the tool does.
+exact bytes it must print, or `<case>.err`, the exact error that refuses it.
+A behaviour change starts as a changed or new case, so the fixtures, not
+review, decide what the tool does.
 
 ## The command line
 
@@ -133,8 +135,8 @@ release it came from.
 ### Exit codes
 
 - `0`: success, the help, and `--version`
-- `1`: FILE is missing, a directory, or unreadable, printed as
-  `<program>: <what>` on stderr
+- `1`: FILE is missing, a directory, unreadable, or not UTF-8, printed as
+  `<program>: <what>` on stderr. Nothing goes to stdout.
 - `2`: argparse's own errors, such as a second FILE or an unknown flag
 
 ## Python floor

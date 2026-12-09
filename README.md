@@ -20,23 +20,23 @@ python3 skills/md-outline/md_outline.py docs/DESIGN.md
 ```
 
 ```text
-L1-L176 # md-outline DESIGN
+L1-L178 # md-outline DESIGN
 L3-L12 ## The boundary
 L13-L53 ## Output format
 L54-L59 ## Where a section ends
-L60-L74 ## Line numbers
-L75-L97 ## What counts as a heading
-L98-L108 ## One file and fixtures
-L109-L139 ## The command line
-L133-L139 ### Exit codes
-L140-L146 ## Python floor
-L147-L161 ## Packaging
-L162-L176 ## Use of AI
+L60-L75 ## Line numbers
+L76-L98 ## What counts as a heading
+L99-L110 ## One file and fixtures
+L111-L141 ## The command line
+L135-L141 ### Exit codes
+L142-L148 ## Python floor
+L149-L163 ## Packaging
+L164-L178 ## Use of AI
 ```
 
 Each line is a heading and the first and last line of its section. A
 parent's range covers its subsections. With that in hand, an assistant
-that needs the parsing rules reads lines 75 to 97 and nothing else.
+that needs the parsing rules reads lines 76 to 98 and nothing else.
 
 `grep -n "^#"` looks like it does the same job. It does not. A short file
 with a shell snippet shows why:
@@ -97,14 +97,10 @@ git archive --format=zip --prefix=md-outline/ \
 
 ## Use it yourself
 
-Install it from PyPI as a command, with uv or pipx:
+Install it from PyPI as a command, with uv:
 
 ```bash
 uv tool install md-outline
-```
-
-```bash
-pipx install md-outline
 ```
 
 Then point it at any Markdown file:

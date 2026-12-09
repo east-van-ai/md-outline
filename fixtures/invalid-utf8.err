@@ -1,0 +1,1 @@
+md_outline.py: fixtures/invalid-utf8.md is not UTF-8 text (line 1)

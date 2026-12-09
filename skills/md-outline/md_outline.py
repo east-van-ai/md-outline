@@ -18,7 +18,7 @@ output:
 
 exit codes:
     0:     success, this help, and --version
-    1:     FILE is missing, a directory, or unreadable
+    1:     FILE is missing, a directory, unreadable, or not UTF-8
     2:     a bad argument
 """
 
@@ -27,7 +27,7 @@ import os
 import re
 import sys
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 HEADING = re.compile(r" {0,3}(#{1,6})(?:[ \t]+(.*))?$")
 FENCE_OPEN = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
@@ -40,10 +40,17 @@ def read_lines(path):
     Read FILE and split it into lines the way an editor numbers them.
 
     Splits on \\n only and strips one trailing \\r per line. A final newline
-    adds no line. A BOM is dropped, and stray bytes become U+FFFD.
+    adds no line. A BOM is dropped. Raises ValueError, naming the line, on the
+    first byte that is not UTF-8.
     """
     with open(path, "rb") as handle:
-        text = handle.read().decode("utf-8-sig", errors="replace")
+        data = handle.read()
+    data = data.removeprefix(b"\xef\xbb\xbf")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        line = data.count(b"\n", 0, error.start) + 1
+        raise ValueError(f"{path} is not UTF-8 text (line {line})") from None
     if text == "":
         return []
     lines = text.split("\n")
@@ -139,7 +146,8 @@ def md_outline(path: str):
 
     Returns the outline as text: the front matter line first, if any, then one
     line per heading. Raises OSError when PATH is missing, a directory, or
-    unreadable, with the message the command line prints. This is the tool:
+    unreadable, and ValueError when it is not UTF-8, each with the message the
+    command line prints. This is the tool:
     its name, this first line, and its signature are all a host needs to
     offer it to a model.
     """
@@ -181,7 +189,7 @@ def main():
         return
     try:
         text = md_outline(args.file)
-    except OSError as error:
+    except (OSError, ValueError) as error:
         fail(str(error))
     sys.stdout.buffer.write(text.encode("utf-8"))
 

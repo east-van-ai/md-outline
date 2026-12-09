@@ -36,13 +36,13 @@ python3 <this skill's folder>/md_outline.py FILE
 One line per heading, in file order:
 
 ```text
-L1-L176 # md-outline DESIGN
+L1-L178 # md-outline DESIGN
 L3-L12 ## The boundary
 L13-L53 ## Output format
 ...
-L109-L139 ## The command line
-L133-L139 ### Exit codes
-L140-L146 ## Python floor
+L111-L141 ## The command line
+L135-L141 ### Exit codes
+L142-L148 ## Python floor
 ```
 
 - `L<start>-L<end>` is the section's first and last line, 1-indexed, the
@@ -58,7 +58,7 @@ L140-L146 ## Python floor
   success.
 
 To read a section, take its start and end and read only those lines. For
-`L109-L139`, read from line 109, 31 lines.
+`L111-L141`, read from line 111, 31 lines.
 
 ## What counts as a heading
 
@@ -79,13 +79,14 @@ To read a section, take its start and end and read only those lines. For
 | `md_outline.py FILE` | the outline, maybe empty | 0 |
 | `md_outline.py no/such.md` | `md_outline.py: no such file: no/such.md` | 1 |
 | `md_outline.py some/dir` | `md_outline.py: not a file: some/dir` | 1 |
+| `md_outline.py old.md` | `md_outline.py: old.md is not UTF-8 text (line 3)` | 1 |
 | `md_outline.py FILE OTHER` | argparse rejects the extra argument | 2 |
 | `md_outline.py --nope FILE` | argparse rejects the flag | 2 |
 | `md_outline.py --version` | `md_outline.py 0.x.y` | 0 |
 
 - `0`: success, the help, and `--version`
-- `1`: FILE is missing, a directory, or unreadable, as `md_outline.py: <what>`
-  on stderr
+- `1`: FILE is missing, a directory, unreadable, or not UTF-8, as
+  `md_outline.py: <what>` on stderr, and no outline
 - `2`: argparse's own errors
 
 ## Why it works this way

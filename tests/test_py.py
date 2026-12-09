@@ -22,18 +22,32 @@ def run(*args):
 
 @pytest.mark.parametrize("case", CASES)
 def test_fixture(case):
-    """Print exactly the fixture's .txt, with exit 0 and nothing on stderr."""
+    """
+    Print exactly the fixture's answer.
+
+    A .txt answer is stdout, with exit 0 and nothing on stderr. A .err answer
+    is a refusal: stderr, with exit 1 and nothing on stdout.
+    """
     result = run(f"fixtures/{case}.md")
-    assert result.stderr == b""
-    assert result.returncode == 0
-    assert result.stdout == (FIXTURES / f"{case}.txt").read_bytes()
+    refusal = FIXTURES / f"{case}.err"
+    if refusal.is_file():
+        assert result.stdout == b""
+        assert result.returncode == 1
+        assert result.stderr == refusal.read_bytes()
+    else:
+        assert result.stderr == b""
+        assert result.returncode == 0
+        assert result.stdout == (FIXTURES / f"{case}.txt").read_bytes()
 
 
 def test_every_fixture_has_its_answer():
-    """Refuse a fixture added without its expected output."""
-    missing = [c for c in CASES if not (FIXTURES / f"{c}.txt").is_file()]
+    """Refuse a fixture with no answer, or with both a .txt and a .err."""
+    counts = {
+        c: (FIXTURES / f"{c}.txt").is_file() + (FIXTURES / f"{c}.err").is_file()
+        for c in CASES
+    }
     assert CASES
-    assert missing == []
+    assert [c for c, n in counts.items() if n != 1] == []
 
 
 def test_missing_file():
